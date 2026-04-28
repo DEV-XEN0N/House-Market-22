@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { supabase, type Listing, getPublicUrl } from "@/lib/supabase";
@@ -244,15 +244,15 @@ function FilterSidebar({
           <p className="label">
             Max Price:{" "}
             <span className="font-bold text-primary-600">
-              {priceRange[1] >= 1000000
-                ? "₦1M+"
+              {priceRange[1] >= 100000000
+                ? "₦100M+"
                 : `₦${priceRange[1].toLocaleString()}`}
             </span>
           </p>
           <input
             type="range"
             min={0}
-            max={1000000}
+            max={100000000}
             step={5000}
             value={priceRange[1]}
             onChange={(e) =>
@@ -263,7 +263,7 @@ function FilterSidebar({
           />
           <div className="flex justify-between text-xs text-slate-400 mt-1">
             <span>₦0</span>
-            <span>₦1M+</span>
+            <span>₦100M+</span>
           </div>
         </div>
 
@@ -486,7 +486,9 @@ export default function BrowseHousesPage() {
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState("All");
   const [selectedCity, setSelectedCity] = useState("All Cities");
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000000]);
+  const [priceRange, setPriceRange] = useState<[number, number]>([
+    0, 100000000,
+  ]);
   const [listingMode, setListingMode] = useState<"all" | "sale" | "rent">(
     "all",
   );
@@ -494,21 +496,19 @@ export default function BrowseHousesPage() {
   const [sortBy, setSortBy] = useState("default");
   const [showFilters, setShowFilters] = useState(false);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     setSearch("");
     setSelectedType("All");
     setSelectedCity("All Cities");
-    setPriceRange([0, 1000000]);
+    setPriceRange([0, 100000000]);
     setListingMode("all");
     setMinBeds(0);
     setSortBy("default");
-  };
-
-  useEffect(() => {
-    handleReset();
-  }, [handleReset]);
+  }, []);
 
   const filteredHouses = useMemo(() => {
+    console.log("Current Price Filter:", priceRange[1]);
+    console.log("Total Houses before filter:", allHouses.length);
     let result = [...allHouses];
 
     if (search.trim()) {
@@ -558,6 +558,7 @@ export default function BrowseHousesPage() {
         result.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
     }
 
+    console.log("Houses after price filter:", result.length);
     return result;
   }, [
     search,
@@ -615,12 +616,9 @@ export default function BrowseHousesPage() {
             Failed to Load Listings
           </h2>
           <p className="mt-2 text-sm text-slate-500 font-mono break-all">
-            {fetchError}
+            Please try again.
           </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Check your Supabase URL and Anon Key in{" "}
-            <span className="font-mono">.env.local</span>
-          </p>
+
           <button
             onClick={() => window.location.reload()}
             className="mt-6 btn-primary"

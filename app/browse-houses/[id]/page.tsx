@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -82,19 +82,33 @@ export default function ListingDetailPage({ params }: PageProps) {
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
   const [showBanner, setShowBanner] = useState(justPosted);
-  const [mainImage, setMainImage] = useState<string | null>(null); // New state for main image
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+
+  // 1. Compute all image URLs once
+  const allImageUrls = useMemo(() => {
+    if (!listing) return [];
+    // Combine the 'images' array and the single 'image_url' (if it's not already in the array)
+    const paths = [...(listing.images || [])];
+    if (listing.image_url && !paths.includes(listing.image_url)) {
+      paths.unshift(listing.image_url);
+    }
+    return paths.map((path) => getPublicUrl(path));
+  }, [listing]);
 
   useEffect(() => {
-    fetchListingById(params.id).then((data) => {
-      setListing(data);
-      setLoading(false);
-
-      if (data) {
-        // Prioritize the first image in the array, then fallback to image_url
-        const imagePath = data.images?.[0] || data.image_url;
-        setMainImage(getPublicUrl(imagePath));
+    async function loadListing() {
+      try {
+        setLoading(true);
+        const data = await fetchListingById(params.id);
+        setListing(data);
+      } catch (error) {
+        console.error("Failed to fetch:", error);
+      } finally {
+        setLoading(false);
       }
-    });
+    }
+    loadListing();
   }, [params.id]);
 
   if (loading) {
@@ -212,58 +226,151 @@ export default function ListingDetailPage({ params }: PageProps) {
         {showBanner && <PostedBanner onDismiss={() => setShowBanner(false)} />}
 
         <div className="flex flex-col xl:flex-row gap-8">
-          {/* ── Left Column — Listing Details ───────────────────────── */}
-          <div className="flex-1 min-w-0 space-y-6">
-            {/* Hero Image */}
-            <div className="relative h-64 sm:h-80 lg:h-96 w-full rounded-2xl overflow-hidden bg-slate-200">
-              {mainImage ? (
+          {/* Hero Image Section */}
+          <div className="grid grid-cols-1 w-full gap-4 h-[400px] md:h-[500px]">
+            {/* 1. Large Main Image Display */}
+            <div className="relative md:col-span-2 h-full rounded-2xl overflow-hidden bg-slate-200 group">
+              {allImageUrls.length > 0 ? (
                 <Image
-                  src={mainImage}
+                  src={allImageUrls[selectedImageIndex]}
                   alt={listing.title}
                   fill
-                  className="object-cover"
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  priority={true} // Add this if it's the main header image for better LCP
+                  className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  priority
                 />
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-primary-50 to-primary-100">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="w-20 h-20 text-primary-200"
-                    aria-hidden="true"
-                  >
-                    <path d="M11.47 3.841a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.061l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 1 0 1.061 1.06l8.69-8.689Z" />
-                    <path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z" />
-                  </svg>
-                  <p className="mt-2 text-sm text-primary-400 font-medium">
-                    No image available
-                  </p>
+                <div className="absolute inset-0 flex items-center justify-center text-slate-400">
+                  No images available
                 </div>
               )}
 
-              {/* Price type badge */}
-              {listing.price_type && (
-                <span
-                  className={[
-                    "absolute top-4 left-4 inline-flex items-center rounded-full px-3 py-1 text-xs font-bold shadow-sm",
-                    listing.price_type === "sale"
-                      ? "bg-accent-500 text-white"
-                      : "bg-sky-500 text-white",
-                  ].join(" ")}
-                >
-                  For {listing.price_type === "sale" ? "Sale" : "Rent"}
-                </span>
-              )}
-
-              {listing.is_featured && (
-                <span className="absolute top-4 right-4 inline-flex items-center rounded-full bg-primary-600 px-3 py-1 text-xs font-bold text-white shadow-sm">
-                  ⭐ Featured
-                </span>
-              )}
+              {/* Overlay Badges */}
+              <div className="absolute top-4 left-4 flex gap-2">
+                {listing.price_type && (
+                  <span className="rounded-full bg-orange-500 backdrop-blur-md px-3 py-1 text-[10px] font-bold text-white uppercase tracking-wider">
+                    For {listing.price_type}
+                  </span>
+                )}
+              </div>
             </div>
+          </div>
 
+          {/* 2. Sidebar Thumbnail Grid */}
+          {allImageUrls.length > 0 && (
+            <div className="flex gap-3 h-20 w-full" role="listbox">
+              {(() => {
+                const remainingCount = allImageUrls.length - 4; // Calculated once
+                return allImageUrls.slice(0, 4).map((url, index) => {
+                  const isSelected = selectedImageIndex === index;
+                  return (
+                    <button // Better for accessibility than a div with onClick
+                      key={index}
+                      type="button"
+                      aria-selected={isSelected}
+                      className={`relative flex-1 h-full rounded-xl overflow-hidden transition-all duration-300 ${
+                        isSelected
+                          ? "ring-2 ring-primary-600 ring-offset-2"
+                          : "opacity-70 hover:opacity-100"
+                      }`}
+                      onClick={() => setSelectedImageIndex(index)}
+                    >
+                      <Image
+                        src={url}
+                        alt="" // Decorative since we have context
+                        fill
+                        sizes="100px" // Optimization: load small versions
+                        className="object-cover"
+                      />
+                      {index === 3 && remainingCount > 0 ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation(); // Prevent the parent button's onClick from firing
+                            setIsGalleryOpen(true);
+                          }}
+                          className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center text-white hover:bg-black/40 transition-colors"
+                        >
+                          <span className="text-sm font-bold">
+                            +{remainingCount}
+                          </span>
+                          <span className="text-[10px] uppercase">
+                            View All
+                          </span>
+                        </button>
+                      ) : null}
+                    </button>
+                  );
+                });
+              })()}
+            </div>
+          )}
+
+          {/*/////////////////////////////////////////////////////////*/}
+
+          {/* ── Full Gallery Modal ────────────────────────────────────────── */}
+          {isGalleryOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 md:p-10">
+              <div
+                className="relative w-full max-w-5xl max-h-full overflow-y-auto rounded-2xl bg-slate-900 p-6 shadow-2xl
+                [&::-webkit-scrollbar]:w-1
+                [&::-webkit-scrollbar-track]:bg-transparent
+                [&::-webkit-scrollbar-thumb]:bg-slate-600
+                [&::-webkit-scrollbar-thumb]:rounded-full"
+              >
+                {/* Header */}
+                <div className="sticky -top-4 z-10 flex items-center justify-between border-b border-slate-800 bg-slate-900 pb-4">
+                  <h2 className="text-xl font-bold text-white">
+                    Property Images
+                  </h2>
+                  <button
+                    onClick={() => setIsGalleryOpen(false)}
+                    className="rounded-full bg-slate-800 p-2 text-slate-400 hover:text-white transition-colors"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      strokeWidth={2}
+                      stroke="currentColor"
+                      className="w-6 h-6"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
+                </div>
+
+                {/* Grid of All Images */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {allImageUrls.map((url, idx) => (
+                    <div
+                      key={idx}
+                      className="relative aspect-video rounded-lg overflow-hidden cursor-pointer hover:ring-2 ring-primary-500 transition-all"
+                      onClick={() => {
+                        setSelectedImageIndex(idx);
+                        setIsGalleryOpen(false);
+                      }}
+                    >
+                      <Image
+                        src={url}
+                        alt={`Property image ${idx + 1}`}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/*/////////////////////////////////////////////////////////*/}
+          {/* ── Left Column — Listing Details ───────────────────────── */}
+          <div className="flex-1 min-w-0 space-y-6">
             {/* Title + Price Card */}
             <div className="rounded-2xl bg-white border border-slate-100 shadow-sm p-6">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">

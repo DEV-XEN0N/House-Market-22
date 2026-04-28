@@ -10,12 +10,15 @@ export default function SignUpPage() {
             Join <span className="text-primary-600">HouseMarket</span>
           </h1>
           <p className="mt-2 text-sm text-slate-500">
-            Create your free account and start browsing or listing properties today.
+            Create your free account and start browsing or listing properties
+            today.
           </p>
         </div>
 
         {/* Clerk SignUp component */}
         <SignUp
+          fallbackRedirectUrl="/"
+          signInFallbackRedirectUrl="/sign-in"
           appearance={{
             elements: {
               rootBox: "w-full max-w-md",

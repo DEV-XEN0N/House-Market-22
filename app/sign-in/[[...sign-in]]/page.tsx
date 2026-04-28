@@ -16,6 +16,8 @@ export default function SignInPage() {
 
         {/* Clerk SignIn component */}
         <SignIn
+          fallbackRedirectUrl="/browse-houses"
+          signUpFallbackRedirectUrl="/sign-up"
           appearance={{
             elements: {
               rootBox: "w-full max-w-md",
