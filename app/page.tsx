@@ -421,9 +421,8 @@ function PropertyTypesSection() {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           {PROPERTY_TYPES.map((type) => (
-            <Link
+            <div
               key={type.label}
-              href={`/browse-houses?type=${type.label.toLowerCase()}`}
               className="group card p-5 flex flex-col items-center gap-3 hover:border-primary-200 hover:shadow-md hover:-translate-y-1 transition-all duration-200"
             >
               <span className="text-3xl" role="img" aria-label={type.label}>
@@ -435,7 +434,7 @@ function PropertyTypesSection() {
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5">{type.count}</p>
               </div>
-            </Link>
+            </div>
           ))}
         </div>
       </div>

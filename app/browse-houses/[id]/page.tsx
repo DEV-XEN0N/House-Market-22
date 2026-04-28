@@ -187,7 +187,6 @@ export default function ListingDetailPage({ params }: PageProps) {
               viewBox="0 0 16 16"
               fill="currentColor"
               className="w-3 h-3"
-              aria-hidden="true"
             >
               <path
                 fillRule="evenodd"
@@ -206,7 +205,6 @@ export default function ListingDetailPage({ params }: PageProps) {
               viewBox="0 0 16 16"
               fill="currentColor"
               className="w-3 h-3"
-              aria-hidden="true"
             >
               <path
                 fillRule="evenodd"
@@ -222,14 +220,14 @@ export default function ListingDetailPage({ params }: PageProps) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Success banner shown when redirected from post-house */}
         {showBanner && <PostedBanner onDismiss={() => setShowBanner(false)} />}
 
+        {/* MAIN FLEX CONTAINER: Switches to row on XL screens */}
         <div className="flex flex-col xl:flex-row gap-8">
-          {/* Hero Image Section */}
-          <div className="grid grid-cols-1 w-full gap-4 h-[400px] md:h-[500px]">
-            {/* 1. Large Main Image Display */}
-            <div className="relative md:col-span-2 h-full rounded-2xl overflow-hidden bg-slate-200 group">
+          {/* ── LEFT COLUMN (Images + Text Details) ── */}
+          <div className="flex-1 min-w-0 space-y-6">
+            {/* Main Hero Image */}
+            <div className="relative w-full h-[400px] md:h-[500px] rounded-2xl overflow-hidden bg-slate-200 group">
               {allImageUrls.length > 0 ? (
                 <Image
                   src={allImageUrls[selectedImageIndex]}
@@ -243,135 +241,65 @@ export default function ListingDetailPage({ params }: PageProps) {
                   No images available
                 </div>
               )}
-
-              {/* Overlay Badges */}
               <div className="absolute top-4 left-4 flex gap-2">
                 {listing.price_type && (
-                  <span className="rounded-full bg-orange-500 backdrop-blur-md px-3 py-1 text-[10px] font-bold text-white uppercase tracking-wider">
+                  <span className="rounded-full bg-orange-500 px-3 py-1 text-[10px] font-bold text-white uppercase tracking-wider">
                     For {listing.price_type}
                   </span>
                 )}
               </div>
             </div>
-          </div>
 
-          {/* 2. Sidebar Thumbnail Grid */}
-          {allImageUrls.length > 0 && (
-            <div className="flex gap-3 h-20 w-full" role="listbox">
-              {(() => {
-                const remainingCount = allImageUrls.length - 4; // Calculated once
-                return allImageUrls.slice(0, 4).map((url, index) => {
-                  const isSelected = selectedImageIndex === index;
-                  return (
-                    <button // Better for accessibility than a div with onClick
-                      key={index}
-                      type="button"
-                      aria-selected={isSelected}
-                      className={`relative flex-1 h-full rounded-xl overflow-hidden transition-all duration-300 ${
-                        isSelected
-                          ? "ring-2 ring-primary-600 ring-offset-2"
-                          : "opacity-70 hover:opacity-100"
-                      }`}
-                      onClick={() => setSelectedImageIndex(index)}
-                    >
-                      <Image
-                        src={url}
-                        alt="" // Decorative since we have context
-                        fill
-                        sizes="100px" // Optimization: load small versions
-                        className="object-cover"
-                      />
-                      {index === 3 && remainingCount > 0 ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation(); // Prevent the parent button's onClick from firing
-                            setIsGalleryOpen(true);
-                          }}
-                          className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center text-white hover:bg-black/40 transition-colors"
-                        >
-                          <span className="text-sm font-bold">
-                            +{remainingCount}
-                          </span>
-                          <span className="text-[10px] uppercase">
-                            View All
-                          </span>
-                        </button>
-                      ) : null}
-                    </button>
-                  );
-                });
-              })()}
-            </div>
-          )}
+            {/* Thumbnail Row */}
+            {allImageUrls.length > 0 && (
+              <div className="flex gap-3 h-20 sm:h-24 w-full">
+                {(() => {
+                  const remainingCount = allImageUrls.length - 4;
+                  return allImageUrls.slice(0, 4).map((url, index) => {
+                    const isSelected = selectedImageIndex === index;
+                    return (
+                      <div
+                        key={index}
+                        className={`relative flex-1 h-full rounded-xl overflow-hidden transition-all duration-300 cursor-pointer ${
+                          isSelected
+                            ? "ring-2 ring-primary-600 ring-offset-2"
+                            : "opacity-70 hover:opacity-100"
+                        }`}
+                        onClick={() => setSelectedImageIndex(index)}
+                      >
+                        <Image
+                          src={url}
+                          alt=""
+                          fill
+                          sizes="150px"
+                          className="object-cover"
+                        />
 
-          {/*/////////////////////////////////////////////////////////*/}
-
-          {/* ── Full Gallery Modal ────────────────────────────────────────── */}
-          {isGalleryOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 md:p-10">
-              <div
-                className="relative w-full max-w-5xl max-h-full overflow-y-auto rounded-2xl bg-slate-900 p-6 shadow-2xl
-                [&::-webkit-scrollbar]:w-1
-                [&::-webkit-scrollbar-track]:bg-transparent
-                [&::-webkit-scrollbar-thumb]:bg-slate-600
-                [&::-webkit-scrollbar-thumb]:rounded-full"
-              >
-                {/* Header */}
-                <div className="sticky -top-4 z-10 flex items-center justify-between border-b border-slate-800 bg-slate-900 pb-4">
-                  <h2 className="text-xl font-bold text-white">
-                    Property Images
-                  </h2>
-                  <button
-                    onClick={() => setIsGalleryOpen(false)}
-                    className="rounded-full bg-slate-800 p-2 text-slate-400 hover:text-white transition-colors"
-                  >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={2}
-                      stroke="currentColor"
-                      className="w-6 h-6"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M6 18L18 6M6 6l12 12"
-                      />
-                    </svg>
-                  </button>
-                </div>
-
-                {/* Grid of All Images */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {allImageUrls.map((url, idx) => (
-                    <div
-                      key={idx}
-                      className="relative aspect-video rounded-lg overflow-hidden cursor-pointer hover:ring-2 ring-primary-500 transition-all"
-                      onClick={() => {
-                        setSelectedImageIndex(idx);
-                        setIsGalleryOpen(false);
-                      }}
-                    >
-                      <Image
-                        src={url}
-                        alt={`Property image ${idx + 1}`}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                      />
-                    </div>
-                  ))}
-                </div>
+                        {/* View All Overlay (on the 4th thumbnail) */}
+                        {index === 3 && remainingCount > 0 && (
+                          <div
+                            className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center text-white hover:bg-black/40 transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setIsGalleryOpen(true);
+                            }}
+                          >
+                            <span className="text-sm font-bold">
+                              +{remainingCount}
+                            </span>
+                            <span className="text-[10px] uppercase">
+                              View All
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  });
+                })()}
               </div>
-            </div>
-          )}
+            )}
 
-          {/*/////////////////////////////////////////////////////////*/}
-          {/* ── Left Column — Listing Details ───────────────────────── */}
-          <div className="flex-1 min-w-0 space-y-6">
-            {/* Title + Price Card */}
+            {/* Property Header (Title & Price) */}
             <div className="rounded-2xl bg-white border border-slate-100 shadow-sm p-6">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                 <div className="flex-1 min-w-0">
@@ -390,7 +318,6 @@ export default function ListingDetailPage({ params }: PageProps) {
                         viewBox="0 0 20 20"
                         fill="currentColor"
                         className="w-4 h-4 text-primary-400 shrink-0"
-                        aria-hidden="true"
                       >
                         <path
                           fillRule="evenodd"
@@ -402,7 +329,6 @@ export default function ListingDetailPage({ params }: PageProps) {
                     </p>
                   )}
                 </div>
-
                 <div className="text-left sm:text-right shrink-0">
                   <p className="text-3xl font-extrabold text-primary-700">
                     {formattedPrice}
@@ -413,7 +339,7 @@ export default function ListingDetailPage({ params }: PageProps) {
                 </div>
               </div>
 
-              {/* Stats row */}
+              {/* Stats Grid */}
               {(listing.beds || listing.baths || listing.sqft) && (
                 <div className="mt-5 flex flex-wrap items-center gap-4 pt-5 border-t border-slate-100">
                   {listing.beds != null && listing.beds > 0 && (
@@ -424,7 +350,6 @@ export default function ListingDetailPage({ params }: PageProps) {
                           viewBox="0 0 16 16"
                           fill="currentColor"
                           className="w-4 h-4 text-slate-500"
-                          aria-hidden="true"
                         >
                           <path d="M2 6.342a3.375 3.375 0 0 1 6-.027 3.375 3.375 0 0 1 6 .027V12.5a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5V9.315a1.378 1.378 0 0 0-2 0V12.5a.5.5 0 0 1-.5.5h-4a.5.5 0 0 1-.5-.5V6.342Z" />
                         </svg>
@@ -441,7 +366,6 @@ export default function ListingDetailPage({ params }: PageProps) {
                           viewBox="0 0 16 16"
                           fill="currentColor"
                           className="w-4 h-4 text-slate-500"
-                          aria-hidden="true"
                         >
                           <path
                             fillRule="evenodd"
@@ -454,30 +378,11 @@ export default function ListingDetailPage({ params }: PageProps) {
                       {listing.baths === 1 ? "Bathroom" : "Bathrooms"}
                     </div>
                   )}
-                  {listing.sqft != null && listing.sqft > 0 && (
-                    <div className="flex items-center gap-2 text-sm text-slate-600">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 16 16"
-                          fill="currentColor"
-                          className="w-4 h-4 text-slate-500"
-                          aria-hidden="true"
-                        >
-                          <path d="M1 2.75A.75.75 0 0 1 1.75 2h12.5a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0V3.5h-4.75v9h1.25a.75.75 0 0 1 0 1.5H6a.75.75 0 0 1 0-1.5h1.25v-9H2.5v.75a.75.75 0 0 1-1.5 0v-1.5Z" />
-                        </svg>
-                      </div>
-                      <span className="font-semibold">
-                        {listing.sqft.toLocaleString()}
-                      </span>{" "}
-                      sqft
-                    </div>
-                  )}
                 </div>
               )}
             </div>
 
-            {/* Description */}
+            {/* Description Section */}
             {listing.description && (
               <div className="rounded-2xl bg-white border border-slate-100 shadow-sm p-6">
                 <h2 className="text-base font-bold text-slate-900 mb-3">
@@ -489,7 +394,7 @@ export default function ListingDetailPage({ params }: PageProps) {
               </div>
             )}
 
-            {/* Back link */}
+            {/* Back Link */}
             <div className="pb-4">
               <Link
                 href="/browse-houses"
@@ -500,7 +405,6 @@ export default function ListingDetailPage({ params }: PageProps) {
                   viewBox="0 0 20 20"
                   fill="currentColor"
                   className="w-4 h-4"
-                  aria-hidden="true"
                 >
                   <path
                     fillRule="evenodd"
@@ -513,15 +417,13 @@ export default function ListingDetailPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* ── Right Column — Interest Form ─────────────────────────── */}
+          {/* ── RIGHT COLUMN (Interest Form) ── */}
           <div className="w-full xl:w-96 shrink-0">
             <div className="sticky top-24">
               <InterestForm
                 listingId={listing.id}
                 listingTitle={listing.title}
               />
-
-              {/* Listing ID note for reference */}
               <p className="mt-3 text-center text-xs text-slate-400">
                 Listing ID:{" "}
                 <span className="font-mono">{listing.id.slice(0, 8)}…</span>
@@ -530,6 +432,56 @@ export default function ListingDetailPage({ params }: PageProps) {
           </div>
         </div>
       </div>
+
+      {/* Gallery Modal remains outside the main flex but inside the component root */}
+      {isGalleryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4 md:p-10">
+          <div className="relative w-full max-w-5xl max-h-full overflow-y-auto rounded-2xl bg-slate-900 p-6 shadow-2xl [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:bg-slate-600">
+            <div className="sticky -top-4 z-10 flex items-center justify-between border-b border-slate-800 bg-slate-900 pb-4">
+              <h2 className="text-xl font-bold text-white">Property Images</h2>
+              <button
+                onClick={() => setIsGalleryOpen(false)}
+                className="rounded-full bg-slate-800 p-2 text-slate-400 hover:text-white transition-colors"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  stroke="currentColor"
+                  className="w-6 h-6"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
+              {allImageUrls.map((url, idx) => (
+                <div
+                  key={idx}
+                  className="relative aspect-video rounded-lg overflow-hidden cursor-pointer hover:ring-2 ring-primary-500 transition-all"
+                  onClick={() => {
+                    setSelectedImageIndex(idx);
+                    setIsGalleryOpen(false);
+                  }}
+                >
+                  <Image
+                    src={url}
+                    alt={`Property image ${idx + 1}`}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

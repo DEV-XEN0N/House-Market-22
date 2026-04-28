@@ -507,38 +507,44 @@ export default function BrowseHousesPage() {
   }, []);
 
   const filteredHouses = useMemo(() => {
-    console.log("Current Price Filter:", priceRange[1]);
-    console.log("Total Houses before filter:", allHouses.length);
     let result = [...allHouses];
 
+    // 1. Search Filter
     if (search.trim()) {
       const q = search.toLowerCase();
       result = result.filter(
         (h) =>
           h.title.toLowerCase().includes(q) ||
-          h.location.toLowerCase().includes(q) ||
-          h.city.toLowerCase().includes(q),
+          h.location.toLowerCase().includes(q),
       );
     }
 
+    // 2. Property Type Filter
     if (selectedType !== "All") {
       result = result.filter((h) => h.type === selectedType);
     }
 
+    // 3. City Filter - Using 'includes' for better matching with Supabase strings
     if (selectedCity !== "All Cities") {
-      result = result.filter((h) => h.city === selectedCity);
+      result = result.filter((h) =>
+        h.location.toLowerCase().includes(selectedCity.toLowerCase()),
+      );
     }
 
+    // 4. Price Filter
     result = result.filter((h) => h.price <= priceRange[1]);
 
+    // 5. Listing Mode (Sale/Rent)
     if (listingMode !== "all") {
       result = result.filter((h) => h.priceType === listingMode);
     }
 
+    // 6. Beds
     if (minBeds > 0) {
       result = result.filter((h) => h.beds >= minBeds);
     }
 
+    // 7. Sorting
     switch (sortBy) {
       case "price-asc":
         result.sort((a, b) => a.price - b.price);
@@ -546,21 +552,16 @@ export default function BrowseHousesPage() {
       case "price-desc":
         result.sort((a, b) => b.price - a.price);
         break;
-      case "rating":
-        result.sort((a, b) => b.rating - a.rating);
-        break;
       case "newest":
-        result = result
-          .filter((h) => h.isNew)
-          .concat(result.filter((h) => !h.isNew));
+        result.sort((a, b) => (a.isNew === b.isNew ? 0 : a.isNew ? -1 : 1));
         break;
       default:
         result.sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
     }
 
-    console.log("Houses after price filter:", result.length);
     return result;
   }, [
+    allHouses,
     search,
     selectedType,
     selectedCity,
